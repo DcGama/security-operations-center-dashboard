@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>🛡️ SOC Geo-Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --text: #e2e8f0; --red: #f87171; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; margin: 0; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+        .box { background: var(--card); border-radius: 12px; padding: 15px; border: 1px solid #334155; height: 400px; display: flex; flex-direction: column; }
+        h2 { color: var(--accent); font-size: 1.1rem; margin: 0 0 10px 0; border-bottom: 1px solid #334155; padding-bottom: 5px; }
+        #map { flex-grow: 1; border-radius: 8px; }
+        .scroll { overflow-y: auto; flex-grow: 1; font-family: monospace; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        td { padding: 6px; border-bottom: 1px solid #0f172a; }
+        .alert-item { background: rgba(248, 113, 113, 0.1); border-left: 4px solid var(--red); padding: 10px; margin-bottom: 8px; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+    <h1 style="text-align:center; color:var(--accent); margin-bottom: 30px;">🛡️ SOC Engine - Global Threat Monitor</h1>
+    
+    <div class="grid">
+        <div class="box" style="grid-column: span 2; height: 450px;">
+            <h2>🌍 Mapa de Origem das Conexões</h2>
+            <div id="map"></div>
+        </div>
+
+        <div class="box">
+            <h2>📡 Logs de Tráfego</h2>
+            <div class="scroll">
+                <table><tbody id="packets"></tbody></table>
+            </div>
+        </div>
+
+        <div class="box">
+            <h2>🚨 Incidentes Críticos</h2>
+            <div id="alerts" class="scroll"></div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        
+        // Inicializar Mapa com Tema Escuro
+        const map = L.map('map').setView([20, 0], 2);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+        const markers = L.layerGroup().addTo(map);
+
+        socket.on('new_packet', (data) => {
+            // Adicionar na Tabela
+            const tbody = document.getElementById('packets');
+            const row = `<tr><td>${data.time}</td><td style="color:var(--accent)">${data.src}</td><td>${data.country}</td></tr>`;
+            tbody.insertAdjacentHTML('afterbegin', row);
+            if(tbody.rows.length > 20) tbody.deleteRow(-1);
+
+            // Adicionar no Mapa se houver Lat/Lon real
+            if (data.lat !== 0 && data.lon !== 0) {
+                L.circleMarker([data.lat, data.lon], {
+                    color: '#f87171', radius: 6, fillOpacity: 0.7
+                }).addTo(markers)
+                  .bindPopup(`<b>IP:</b> ${data.src}<br><b>Local:</b> ${data.city}, ${data.country}`)
+                  .openPopup();
+                
+                // Limpeza automática de marcadores antigos no mapa
+                if(markers.getLayers().length > 50) markers.clearLayers();
+            }
+        });
+
+        socket.on('new_alert', (data) => {
+            const container = document.getElementById('alerts');
+            const html = `<div class="alert-item"><strong>[${data.time}]</strong> ${data.msg}</div>`;
+            container.insertAdjacentHTML('afterbegin', html);
+        });
+    </script>
+</body>
+</html>

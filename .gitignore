@@ -1,0 +1,31 @@
+# --- Segurança e Sistema (Essencial para Root no Kali) ---
+.ssh/
+.gnupg/
+.dbus/
+.local/
+.config/
+.cache/
+.ipython/
+.bash_history
+.zsh_history
+.scapy_history
+.bashrc
+.zshrc
+.profile
+
+# --- Python ---
+venv/
+.env
+__pycache__/
+*.py[cod]
+*$py.class
+*.pcap
+*.log
+
+# --- GeoIP e Dados Pesados ---
+# Ignora o banco de dados mas mantém a pasta para o usuário saber onde colocar
+geoip/GeoLite2-City.mmdb
+
+# --- Docker & Assets ---
+assets/
+.gitattributes

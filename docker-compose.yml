@@ -1,0 +1,9 @@
+version: "3.8"
+services:
+  soc-monitor:
+    build: .
+    container_name: soc_dashboard
+    # Modo host é obrigatório para capturar pacotes da rede real no Linux/Kali
+    network_mode: host
+    privileged: true
+    restart: always
